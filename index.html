@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PeloRisk — Stage Race Crash Predictor</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+  <!-- ── Header ──────────────────────────────────────────────────── -->
+  <header class="header">
+    <div class="header-left">
+      <div class="logo">
+        <span class="logo-icon">⚡</span>
+        <span class="logo-text">PeloRisk</span>
+      </div>
+      <div class="stage-badge">Stage 12 &middot; Nice &rarr; Valberg &middot; 191 km</div>
+    </div>
+    <div class="header-right">
+      <div class="weather-summary">
+        <span>⛅</span>
+        <span>18 °C &middot; Wind 22 km/h NW &middot; 35 % rain chance</span>
+      </div>
+      <div class="risk-legend">
+        <span class="legend-label">Risk:</span>
+        <div class="legend-bar">
+          <span class="legend-item low">LOW</span>
+          <span class="legend-item med">MED</span>
+          <span class="legend-item high">HIGH</span>
+          <span class="legend-item critical">CRITICAL</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ── App body ────────────────────────────────────────────────── -->
+  <div class="app-body">
+
+    <!-- Left sidebar -->
+    <aside class="sidebar">
+
+      <section class="sidebar-section">
+        <h3 class="section-title">Risk Factor Weights</h3>
+        <div id="weight-controls"><!-- built by app.js --></div>
+      </section>
+
+      <section class="sidebar-section">
+        <h3 class="section-title">Top Crash Hotspots</h3>
+        <div id="hotspots-list"><!-- built by app.js --></div>
+      </section>
+
+      <section class="sidebar-section">
+        <h3 class="section-title">Stage Stats</h3>
+        <div class="stats-grid" id="stats-grid"><!-- built by app.js --></div>
+      </section>
+
+    </aside>
+
+    <!-- Map + chart -->
+    <main class="main-content">
+
+      <div class="map-container">
+        <div id="map"></div>
+        <div class="map-overlay" id="segment-tooltip"></div>
+      </div>
+
+      <div class="bottom-panel">
+        <div class="chart-header">
+          <h3>Elevation Profile &amp; Risk Score</h3>
+          <div class="chart-legend">
+            <span class="chart-legend-item elev-legend">Elevation</span>
+            <span class="chart-legend-item risk-legend-line">Risk Score</span>
+          </div>
+        </div>
+        <div class="chart-container">
+          <canvas id="elevation-chart"></canvas>
+        </div>
+      </div>
+
+    </main>
+
+    <!-- Right detail panel -->
+    <aside class="detail-panel">
+      <div class="detail-placeholder" id="detail-placeholder">
+        <div class="detail-icon">🗺️</div>
+        <p>Click any segment on the map or a hotspot in the list to see the full risk breakdown.</p>
+      </div>
+      <div class="detail-content" id="detail-content" style="display:none"></div>
+    </aside>
+
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
