@@ -1,100 +1,910 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>PeloRisk — Stage Race Crash Predictor</title>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <link rel="stylesheet" href="css/styles.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PeloRisk — Crash Intelligence for Pro Cycling</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800;900&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;600&display=swap');
+
+  :root {
+    --black: #0A0A0A;
+    --surface: #121212;
+    --card: #1A1A1A;
+    --border: #2A2A2A;
+    --yellow: #FFD100;
+    --yellow-dim: rgba(255,209,0,0.12);
+    --red: #FF3B3B;
+    --orange: #FF8C00;
+    --green: #00C853;
+    --white: #F2F2F2;
+    --muted: #888;
+    --font-display: 'Barlow Condensed', sans-serif;
+    --font-body: 'Barlow', sans-serif;
+    --font-mono: 'IBM Plex Mono', monospace;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--black);
+    color: var(--white);
+    font-family: var(--font-body);
+    font-size: 15px;
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+
+  /* NAV */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 32px; height: 56px;
+    background: rgba(10,10,10,0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-logo {
+    font-family: var(--font-display);
+    font-weight: 900; font-size: 22px; letter-spacing: 0.04em;
+    color: var(--yellow);
+  }
+  .nav-logo span { color: var(--white); }
+  .nav-tag {
+    font-family: var(--font-mono); font-size: 11px;
+    color: var(--muted); letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .live-badge {
+    display: flex; align-items: center; gap: 6px;
+    font-family: var(--font-mono); font-size: 11px;
+    color: var(--red); letter-spacing: 0.08em;
+  }
+  .live-dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--red);
+    animation: pulse 1.4s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(0.8); }
+  }
+
+  /* HERO */
+  .hero {
+    margin-top: 56px;
+    padding: 80px 32px 60px;
+    max-width: 1100px; margin-left: auto; margin-right: auto;
+    margin-top: 56px;
+  }
+  .hero-eyebrow {
+    font-family: var(--font-mono); font-size: 11px;
+    color: var(--yellow); letter-spacing: 0.18em;
+    text-transform: uppercase; margin-bottom: 20px;
+  }
+  .hero h1 {
+    font-family: var(--font-display);
+    font-weight: 900; font-size: clamp(52px, 9vw, 96px);
+    line-height: 0.95; letter-spacing: -0.01em;
+    text-transform: uppercase;
+    margin-bottom: 24px;
+  }
+  .hero h1 em {
+    font-style: normal; color: var(--yellow);
+  }
+  .hero-sub {
+    font-size: 17px; color: #aaa; max-width: 540px;
+    line-height: 1.65; margin-bottom: 40px;
+  }
+  .hero-stats {
+    display: flex; gap: 40px; flex-wrap: wrap;
+  }
+  .stat {
+    display: flex; flex-direction: column; gap: 2px;
+  }
+  .stat-val {
+    font-family: var(--font-display);
+    font-weight: 800; font-size: 36px; line-height: 1;
+    color: var(--yellow);
+  }
+  .stat-label {
+    font-family: var(--font-mono); font-size: 11px;
+    color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase;
+  }
+  .hero-divider {
+    border: none; border-top: 1px solid var(--border);
+    margin: 60px 0 0;
+  }
+
+  /* HOW IT WORKS */
+  .section {
+    max-width: 1100px; margin: 0 auto; padding: 64px 32px;
+  }
+  .section-label {
+    font-family: var(--font-mono); font-size: 11px;
+    color: var(--yellow); letter-spacing: 0.18em;
+    text-transform: uppercase; margin-bottom: 12px;
+  }
+  .section-title {
+    font-family: var(--font-display);
+    font-weight: 800; font-size: clamp(28px, 4vw, 42px);
+    text-transform: uppercase; letter-spacing: 0.02em;
+    margin-bottom: 40px;
+  }
+
+  .signals-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 2px;
+  }
+  .signal-card {
+    background: var(--card); padding: 24px;
+    border: 1px solid var(--border);
+  }
+  .signal-icon {
+    font-size: 28px; margin-bottom: 12px;
+  }
+  .signal-name {
+    font-family: var(--font-display); font-weight: 700; font-size: 17px;
+    text-transform: uppercase; letter-spacing: 0.04em;
+    margin-bottom: 6px; color: var(--yellow);
+  }
+  .signal-desc {
+    font-size: 13px; color: var(--muted); line-height: 1.55;
+  }
+
+  /* RISK LEGEND */
+  .legend-row {
+    display: flex; gap: 24px; flex-wrap: wrap; margin-bottom: 36px;
+    align-items: center;
+  }
+  .legend-item {
+    display: flex; align-items: center; gap: 8px;
+    font-family: var(--font-mono); font-size: 12px;
+  }
+  .legend-dot {
+    width: 10px; height: 10px; border-radius: 2px;
+  }
+
+  /* STAGE TABLE */
+  .race-header {
+    background: var(--yellow);
+    padding: 20px 24px;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 16px; flex-wrap: wrap;
+  }
+  .race-title {
+    font-family: var(--font-display); font-weight: 900;
+    font-size: 26px; color: var(--black);
+    text-transform: uppercase; letter-spacing: 0.04em;
+  }
+  .race-meta {
+    font-family: var(--font-mono); font-size: 12px;
+    color: rgba(0,0,0,0.6); letter-spacing: 0.08em;
+  }
+
+  .stage-table {
+    width: 100%; border-collapse: collapse;
+    background: var(--surface);
+  }
+  .stage-table thead th {
+    font-family: var(--font-mono); font-size: 10px;
+    letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--muted); padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    background: var(--card);
+  }
+  .stage-table tbody tr {
+    border-bottom: 1px solid var(--border);
+    transition: background 0.15s;
+    cursor: pointer;
+  }
+  .stage-table tbody tr:hover {
+    background: rgba(255,209,0,0.04);
+  }
+  .stage-table td {
+    padding: 13px 16px; vertical-align: middle;
+  }
+  .stage-num {
+    font-family: var(--font-mono); font-size: 13px;
+    color: var(--muted); min-width: 36px;
+  }
+  .stage-date {
+    font-family: var(--font-mono); font-size: 11px;
+    color: var(--muted); white-space: nowrap;
+  }
+  .stage-route {
+    font-size: 14px; font-weight: 600;
+  }
+  .stage-type {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-family: var(--font-mono); font-size: 10px;
+    letter-spacing: 0.08em; text-transform: uppercase;
+    padding: 3px 8px; border-radius: 2px;
+    white-space: nowrap;
+  }
+  .type-flat    { background: rgba(0,200,83,0.15); color: #00C853; border: 1px solid rgba(0,200,83,0.3); }
+  .type-hilly   { background: rgba(255,140,0,0.15); color: #FF8C00; border: 1px solid rgba(255,140,0,0.3); }
+  .type-mountain{ background: rgba(255,59,59,0.15); color: #FF3B3B; border: 1px solid rgba(255,59,59,0.3); }
+  .type-ttt     { background: rgba(100,120,255,0.15); color: #8899FF; border: 1px solid rgba(100,120,255,0.3); }
+  .type-itt     { background: rgba(150,100,255,0.15); color: #AA88FF; border: 1px solid rgba(150,100,255,0.3); }
+
+  .risk-cell { min-width: 130px; }
+  .risk-bar-wrap {
+    display: flex; align-items: center; gap: 10px;
+  }
+  .risk-bar-bg {
+    flex: 1; height: 6px; background: rgba(255,255,255,0.08);
+    border-radius: 1px; overflow: hidden;
+  }
+  .risk-bar-fill {
+    height: 100%; border-radius: 1px;
+    transition: width 0.6s ease;
+  }
+  .risk-score {
+    font-family: var(--font-mono); font-size: 13px; font-weight: 600;
+    min-width: 38px; text-align: right;
+  }
+  .risk-label {
+    font-family: var(--font-mono); font-size: 10px;
+    letter-spacing: 0.06em; text-transform: uppercase;
+    padding: 2px 7px; border-radius: 2px;
+    white-space: nowrap; min-width: 70px; text-align: center;
+  }
+  .risk-critical { color: #FF3B3B; background: rgba(255,59,59,0.15); border: 1px solid rgba(255,59,59,0.35); }
+  .risk-high     { color: #FF8C00; background: rgba(255,140,0,0.15); border: 1px solid rgba(255,140,0,0.35); }
+  .risk-moderate { color: #FFD100; background: rgba(255,209,0,0.15); border: 1px solid rgba(255,209,0,0.35); }
+  .risk-low      { color: #00C853; background: rgba(0,200,83,0.15);  border: 1px solid rgba(0,200,83,0.35); }
+
+  .stage-km {
+    font-family: var(--font-mono); font-size: 12px; color: var(--muted);
+    white-space: nowrap;
+  }
+  .stage-flags {
+    display: flex; gap: 4px; flex-wrap: wrap;
+  }
+  .flag-tag {
+    font-family: var(--font-mono); font-size: 9px;
+    letter-spacing: 0.06em; text-transform: uppercase;
+    padding: 2px 6px; border-radius: 2px;
+    background: rgba(255,255,255,0.06);
+    color: var(--muted); border: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  .flag-tag.hot { background: rgba(255,59,59,0.1); color: #FF8888; border-color: rgba(255,59,59,0.2); }
+
+  /* REST DAY ROW */
+  .rest-row td {
+    padding: 8px 16px;
+    background: rgba(255,255,255,0.02);
+  }
+  .rest-label {
+    font-family: var(--font-mono); font-size: 11px;
+    color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase;
+  }
+
+  /* DETAIL PANEL */
+  .detail-panel {
+    display: none;
+    background: rgba(255,209,0,0.04);
+    border-top: 1px solid rgba(255,209,0,0.15);
+  }
+  .detail-panel.open { display: table-row; }
+  .detail-inner {
+    padding: 20px 24px; display: grid;
+    grid-template-columns: 1fr 1fr 1fr; gap: 24px;
+  }
+  .detail-block { }
+  .detail-block-label {
+    font-family: var(--font-mono); font-size: 10px;
+    color: var(--yellow); letter-spacing: 0.12em;
+    text-transform: uppercase; margin-bottom: 6px;
+  }
+  .detail-block-text {
+    font-size: 13px; color: #bbb; line-height: 1.6;
+  }
+  .detail-block-text strong { color: var(--white); }
+
+  /* METHODOLOGY */
+  .method-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 32px;
+  }
+  .method-card {
+    background: var(--card); padding: 28px;
+    border: 1px solid var(--border);
+  }
+  .method-card h3 {
+    font-family: var(--font-display); font-weight: 700; font-size: 18px;
+    text-transform: uppercase; letter-spacing: 0.04em;
+    color: var(--yellow); margin-bottom: 12px;
+  }
+  .method-card p { font-size: 14px; color: var(--muted); line-height: 1.65; }
+  .method-card p + p { margin-top: 10px; }
+
+  /* FOOTER */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 32px; text-align: center;
+    font-family: var(--font-mono); font-size: 12px; color: var(--muted);
+    letter-spacing: 0.06em;
+  }
+  footer span { color: var(--yellow); }
+
+  /* RESPONSIVE */
+  @media (max-width: 720px) {
+    nav { padding: 0 16px; }
+    .hero, .section { padding-left: 16px; padding-right: 16px; }
+    .method-grid { grid-template-columns: 1fr; }
+    .stage-table td, .stage-table th { padding: 10px 10px; }
+    .detail-inner { grid-template-columns: 1fr; }
+    .stage-flags { display: none; }
+    .risk-cell { min-width: 90px; }
+    .hero h1 { font-size: 44px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .live-dot { animation: none; }
+  }
+</style>
+<style>
+  /* MODAL GATE */
+  #accessGate {
+    position: fixed; inset: 0; z-index: 999;
+    background: rgba(10,10,10,0.97);
+    display: flex; align-items: center; justify-content: center;
+    padding: 24px;
+    backdrop-filter: blur(8px);
+  }
+  .gate-box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    max-width: 560px; width: 100%;
+    padding: 40px;
+  }
+  .gate-logo {
+    font-family: var(--font-display); font-weight: 900; font-size: 28px;
+    color: var(--yellow); letter-spacing: 0.04em; margin-bottom: 6px;
+  }
+  .gate-logo span { color: var(--white); }
+  .gate-eyebrow {
+    font-family: var(--font-mono); font-size: 10px;
+    letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 28px;
+  }
+  .gate-title {
+    font-family: var(--font-display); font-weight: 800; font-size: 22px;
+    text-transform: uppercase; letter-spacing: 0.04em;
+    margin-bottom: 16px;
+  }
+  .gate-body {
+    font-size: 13px; color: #aaa; line-height: 1.75;
+    margin-bottom: 24px;
+  }
+  .gate-body strong { color: var(--white); }
+  .gate-terms {
+    background: var(--surface); border: 1px solid var(--border);
+    padding: 16px; margin-bottom: 24px;
+    max-height: 180px; overflow-y: auto;
+    font-size: 12px; color: #888; line-height: 1.7;
+  }
+  .gate-terms::-webkit-scrollbar { width: 4px; }
+  .gate-terms::-webkit-scrollbar-track { background: var(--border); }
+  .gate-terms::-webkit-scrollbar-thumb { background: var(--yellow); }
+  .gate-terms p { margin-bottom: 10px; }
+  .gate-terms p:last-child { margin-bottom: 0; }
+  .gate-terms strong { color: #bbb; }
+  .gate-check-row {
+    display: flex; align-items: flex-start; gap: 12px;
+    margin-bottom: 24px;
+  }
+  .gate-check-row input[type="checkbox"] {
+    width: 16px; height: 16px; margin-top: 2px; flex-shrink: 0;
+    accent-color: var(--yellow); cursor: pointer;
+  }
+  .gate-check-label {
+    font-size: 13px; color: #bbb; line-height: 1.6; cursor: pointer;
+  }
+  .gate-check-label strong { color: var(--white); }
+  .gate-btn {
+    width: 100%; padding: 14px;
+    background: var(--yellow); color: var(--black);
+    font-family: var(--font-display); font-weight: 800; font-size: 18px;
+    letter-spacing: 0.06em; text-transform: uppercase;
+    border: none; cursor: pointer;
+    transition: opacity 0.2s;
+  }
+  .gate-btn:disabled {
+    opacity: 0.3; cursor: not-allowed;
+  }
+  .gate-btn:not(:disabled):hover { opacity: 0.88; }
+  .gate-note {
+    margin-top: 16px; font-family: var(--font-mono); font-size: 10px;
+    color: var(--muted); text-align: center; letter-spacing: 0.06em;
+  }
+  #mainContent { display: none; }
+</style>
 </head>
 <body>
 
-  <!-- ── Header ──────────────────────────────────────────────────── -->
-  <header class="header">
-    <div class="header-left">
-      <div class="logo">
-        <span class="logo-icon">⚡</span>
-        <span class="logo-text">PeloRisk</span>
-      </div>
-      <div class="stage-badge">Stage 12 &middot; Nice &rarr; Valberg &middot; 191 km</div>
+<!-- ACCESS GATE -->
+<div id="accessGate">
+  <div class="gate-box">
+    <div class="gate-logo">Pelo<span>Risk</span></div>
+    <div class="gate-eyebrow">Crash Intelligence · Tour de France 2026 · v2.4.1</div>
+    <div class="gate-title">Before you enter</div>
+    <div class="gate-body">
+      PeloRisk surfaces AI-generated crash risk scores for professional cycling stages. This tool is built for <strong>race safety officials and credentialed personnel</strong>. Please read and agree to the terms below before accessing the platform.
     </div>
-    <div class="header-right">
-      <div class="weather-summary">
-        <span>⛅</span>
-        <span>18 °C &middot; Wind 22 km/h NW &middot; 35 % rain chance</span>
-      </div>
-      <div class="risk-legend">
-        <span class="legend-label">Risk:</span>
-        <div class="legend-bar">
-          <span class="legend-item low">LOW</span>
-          <span class="legend-item med">MED</span>
-          <span class="legend-item high">HIGH</span>
-          <span class="legend-item critical">CRITICAL</span>
-        </div>
-      </div>
+
+    <div class="gate-terms">
+      <p><strong>1. Decision Support Only.</strong> PeloRisk is a probabilistic decision-support tool. Risk scores are outputs of an AI model trained on telemetry, terrain, and historical incident data. They are designed to inform — not replace — human judgment by qualified race directors, commissaires, and safety officers.</p>
+      <p><strong>2. The Model Can Be Wrong.</strong> No AI model can fully predict crash events. PeloRisk may produce false positives (high scores on incident-free stages) and false negatives (low scores on stages where crashes occur). Users must not rely solely on this tool for any safety-critical decision.</p>
+      <p><strong>3. No Automatic Actions.</strong> No score output from PeloRisk automatically triggers race neutralization, medical dispatch, or any operational intervention. All actions remain the sole responsibility of authorized race personnel under applicable UCI regulations.</p>
+      <p><strong>4. New Climb Uncertainty.</strong> Stages featuring climbs with no prior Tour de France history carry elevated model uncertainty. These outputs should be treated with additional caution.</p>
+      <p><strong>5. No Affiliation.</strong> PeloRisk is not affiliated with, endorsed by, or operated under the authority of ASO, the UCI, or any official Tour de France organization.</p>
+      <p><strong>6. No Liability.</strong> The creators of PeloRisk accept no liability for decisions made based on the outputs of this tool. Use of this platform constitutes full acceptance of these terms.</p>
     </div>
-  </header>
 
-  <!-- ── App body ────────────────────────────────────────────────── -->
-  <div class="app-body">
+    <div class="gate-check-row">
+      <input type="checkbox" id="agreeCheck" onchange="toggleBtn()">
+      <label class="gate-check-label" for="agreeCheck">
+        I have read and understood the terms above. I acknowledge that <strong>PeloRisk can make mistakes</strong> and that all safety decisions remain with qualified human officials. I will not use this tool as the sole basis for any operational action.
+      </label>
+    </div>
 
-    <!-- Left sidebar -->
-    <aside class="sidebar">
+    <button class="gate-btn" id="enterBtn" disabled onclick="enterSite()">I Agree — Enter PeloRisk</button>
+    <div class="gate-note">Scroll the terms panel to read in full before agreeing.</div>
+  </div>
+</div>
 
-      <section class="sidebar-section">
-        <h3 class="section-title">Risk Factor Weights</h3>
-        <div id="weight-controls"><!-- built by app.js --></div>
-      </section>
+<!-- MAIN CONTENT WRAPPER -->
+<div id="mainContent">
 
-      <section class="sidebar-section">
-        <h3 class="section-title">Top Crash Hotspots</h3>
-        <div id="hotspots-list"><!-- built by app.js --></div>
-      </section>
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">Pelo<span>Risk</span></div>
+  <div class="nav-tag">Crash Intelligence · Tour de France 2026</div>
+  <div class="live-badge"><div class="live-dot"></div> Live Model</div>
+</nav>
 
-      <section class="sidebar-section">
-        <h3 class="section-title">Stage Stats</h3>
-        <div class="stats-grid" id="stats-grid"><!-- built by app.js --></div>
-      </section>
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-eyebrow">AI-Powered Race Safety · v2.4.1</div>
+  <h1>The signal<br>before the<br><em>chaos.</em></h1>
+  <p class="hero-sub">PeloRisk ingests live telemetry — peloton density, speed differentials, gradient, weather, and historical incident data — and surfaces a crash risk score to race directors in real time. Not a verdict. A signal.</p>
+  <div class="hero-stats">
+    <div class="stat"><div class="stat-val">21</div><div class="stat-label">Stages Analyzed</div></div>
+    <div class="stat"><div class="stat-val">3,333<span style="font-size:20px">km</span></div><div class="stat-label">Total Route</div></div>
+    <div class="stat"><div class="stat-val">54K<span style="font-size:20px">m</span></div><div class="stat-label">Elevation Gain</div></div>
+    <div class="stat"><div class="stat-val">6</div><div class="stat-label">Critical-Risk Stages</div></div>
+  </div>
+  <hr class="hero-divider">
+</div>
 
-    </aside>
+<!-- SIGNALS -->
+<div class="section">
+  <div class="section-label">Telemetry Inputs</div>
+  <div class="section-title">What the model reads</div>
+  <div class="signals-grid">
+    <div class="signal-card">
+      <div class="signal-icon">📡</div>
+      <div class="signal-name">Positional Data</div>
+      <div class="signal-desc">GPS-derived peloton density, inter-rider gaps, and pack fragmentation at 2Hz refresh rate.</div>
+    </div>
+    <div class="signal-card">
+      <div class="signal-icon">⚡</div>
+      <div class="signal-name">Speed Delta</div>
+      <div class="signal-desc">Velocity differentials across the pack — sudden deceleration waves are crash precursors.</div>
+    </div>
+    <div class="signal-card">
+      <div class="signal-icon">🏔</div>
+      <div class="signal-name">Terrain Profile</div>
+      <div class="signal-desc">Live gradient, road surface type, corner radius, and descent speed potential from route files.</div>
+    </div>
+    <div class="signal-card">
+      <div class="signal-icon">🌬</div>
+      <div class="signal-name">Weather Feeds</div>
+      <div class="signal-desc">Crosswind index, precipitation probability, and visibility — all correlated with historical incident data.</div>
+    </div>
+    <div class="signal-card">
+      <div class="signal-icon">📊</div>
+      <div class="signal-name">Historical Crashes</div>
+      <div class="signal-desc">30-year incident database by road segment, stage type, km-to-go, and race fatigue index.</div>
+    </div>
+    <div class="signal-card">
+      <div class="signal-icon">🧠</div>
+      <div class="signal-name">Race Dynamics</div>
+      <div class="signal-desc">Sprint lead-out tension, GC attack probability, and team formation patterns at key km markers.</div>
+    </div>
+  </div>
+</div>
 
-    <!-- Map + chart -->
-    <main class="main-content">
+<!-- STAGE RATINGS -->
+<div class="section" style="padding-top:0">
+  <div class="section-label">2026 Tour de France</div>
+  <div class="section-title">Stage-by-stage risk ratings</div>
 
-      <div class="map-container">
-        <div id="map"></div>
-        <div class="map-overlay" id="segment-tooltip"></div>
-      </div>
-
-      <div class="bottom-panel">
-        <div class="chart-header">
-          <h3>Elevation Profile &amp; Risk Score</h3>
-          <div class="chart-legend">
-            <span class="chart-legend-item elev-legend">Elevation</span>
-            <span class="chart-legend-item risk-legend-line">Risk Score</span>
-          </div>
-        </div>
-        <div class="chart-container">
-          <canvas id="elevation-chart"></canvas>
-        </div>
-      </div>
-
-    </main>
-
-    <!-- Right detail panel -->
-    <aside class="detail-panel">
-      <div class="detail-placeholder" id="detail-placeholder">
-        <div class="detail-icon">🗺️</div>
-        <p>Click any segment on the map or a hotspot in the list to see the full risk breakdown.</p>
-      </div>
-      <div class="detail-content" id="detail-content" style="display:none"></div>
-    </aside>
-
+  <div class="legend-row">
+    <div class="legend-item"><div class="legend-dot" style="background:#FF3B3B"></div> Critical (80–100)</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#FF8C00"></div> High (60–79)</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#FFD100"></div> Moderate (40–59)</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#00C853"></div> Low (0–39)</div>
+    <div style="margin-left:auto; font-family: var(--font-mono); font-size:11px; color: var(--muted);">↓ Click any stage for details</div>
   </div>
 
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-  <script src="js/data.js"></script>
-  <script src="js/app.js"></script>
+  <div class="race-header">
+    <div class="race-title">Tour de France 2026 — Barcelona → Paris</div>
+    <div class="race-meta">Jul 4 – Jul 26 · 21 Stages · Model v2.4.1</div>
+  </div>
+
+  <table class="stage-table" id="stageTable">
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Date</th>
+        <th>Stage</th>
+        <th>Type</th>
+        <th>km</th>
+        <th>Risk Score</th>
+        <th></th>
+        <th>Key Flags</th>
+      </tr>
+    </thead>
+    <tbody id="stageBody"></tbody>
+  </table>
+</div>
+
+<!-- METHODOLOGY -->
+<div class="section" style="background: var(--surface); max-width:100%; padding: 64px 0;">
+  <div style="max-width:1100px; margin:0 auto; padding: 0 32px;">
+    <div class="section-label">How PeloRisk Works</div>
+    <div class="section-title">Human in the loop. Always.</div>
+    <div class="method-grid">
+      <div class="method-card">
+        <h3>The Model's Job</h3>
+        <p>PeloRisk surfaces probability, zone, and reason — not verdicts. A score of 87 on Stage 6's Tourmalet descent means the confluence of 180 riders, a 9% gradient, and forecast crosswinds puts this window in the top decile of historical crash risk for this road segment.</p>
+        <p>The model never triggers an action. It makes the human smarter.</p>
+      </div>
+      <div class="method-card">
+        <h3>The Human's Job</h3>
+        <p>Race directors, medical cars, and commissaires receive the signal. They decide whether to accelerate neutralization, reposition vehicles, or broadcast warnings. False positives cost race time. False negatives cost lives. That asymmetry is why the model flags and the human acts.</p>
+      </div>
+      <div class="method-card">
+        <h3>No False Confidence</h3>
+        <p>If telemetry is sparse — a GPS dropout, a late-joining team — PeloRisk surfaces an "insufficient data" state rather than extrapolate. A wrong score is worse than no score in a 60km/h peloton.</p>
+      </div>
+      <div class="method-card">
+        <h3>Continuous Calibration</h3>
+        <p>Every incident is logged with its pre-crash telemetry snapshot. The model retrains on each Tour edition, tightening precision on new climb profiles, updated road surfaces, and evolving team tactics. The 2026 model includes 6 new climbs added to the route this edition.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- DISCLAIMER -->
+<div style="background: rgba(255,209,0,0.06); border-top: 1px solid rgba(255,209,0,0.2); border-bottom: 1px solid rgba(255,209,0,0.2); padding: 32px;">
+  <div style="max-width: 1100px; margin: 0 auto; padding: 0 32px; display: grid; grid-template-columns: 1fr 1fr; gap: 32px;">
+    <div>
+      <div style="font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--yellow); margin-bottom: 10px;">⚠ Disclaimer</div>
+      <p style="font-size: 13px; color: #aaa; line-height: 1.7;">PeloRisk is a <strong style="color: var(--white)">decision-support tool</strong>, not a safety authority. Risk scores are probabilistic outputs derived from telemetry, terrain, and historical data — they are designed to inform race officials, not replace their judgment. No score, however high, automatically triggers race neutralization or any operational action. All decisions remain with credentialed race directors and commissaires under UCI rules.</p>
+      <p style="font-size: 13px; color: #aaa; line-height: 1.7; margin-top: 10px;">This tool is not affiliated with ASO, the UCI, or any official Tour de France organization. Stage ratings shown here are model outputs for demonstration purposes.</p>
+    </div>
+    <div>
+      <div style="font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: #FF8C00; margin-bottom: 10px;">⚠ Model Limitations</div>
+      <p style="font-size: 13px; color: #aaa; line-height: 1.7;"><strong style="color: var(--white)">This model can and does make mistakes.</strong> Crash risk is inherently unpredictable — a single mechanical failure, an unexpected weather shift, or an unpredictable rider action can cause an incident that no model would have flagged. PeloRisk can also produce false positives (high scores on stages that finish incident-free) and false negatives (low scores on stages where crashes occur).</p>
+      <p style="font-size: 13px; color: #aaa; line-height: 1.7; margin-top: 10px;">Scores for stages on <strong style="color: var(--white)">new climbs</strong> carry additional uncertainty — the model has no historical incident data for those road segments and relies entirely on terrain inference. These outputs should be treated with extra caution.</p>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <span>PeloRisk</span> · Crash Intelligence for Pro Cycling · Model v2.4.1<br>
+  <span style="color: var(--muted)">Probabilistic outputs only. The model can be wrong. All safety decisions remain with qualified race officials.</span>
+</footer>
+
+<script>
+const stages = [
+  {
+    num: 1, date: "Jul 4", type: "ttt", typeLabel: "TTT",
+    from: "Barcelona", to: "Barcelona", km: 19.7,
+    risk: 52, riskLabel: "Moderate",
+    flags: ["Montjuïc ×2", "Pack nerves", "Opening day"],
+    why: "First race day tensions elevate risk. The Côte de Montjuïc's 5.1% finish with all teams sprinting creates contact potential. TTT format reduces pack chaos but GC riders are exposed.",
+    topRisk: "Final Montjuïc ramp with lead-out trains colliding at full speed.",
+    mitigation: "Medical cars positioned at both Montjuïc summits. Commissaires on descent entry."
+  },
+  {
+    num: 2, date: "Jul 5", type: "hilly", typeLabel: "Hilly",
+    from: "Tarragona", to: "Barcelona", km: 178,
+    risk: 68, riskLabel: "High",
+    flags: ["Côte de Begues NEW", "Sprint finale", "2,500m climb"],
+    why: "Second stage syndrome is real — riders still nervous, teams jostling for position. A new climb (Côte de Begues) adds uncertainty. The Montjuïc finishing circuit funnels 180 riders into narrow roads.",
+    topRisk: "Position battles entering the Barcelona finishing circuit after 178km of racing.",
+    mitigation: "Pace car on Côte de Begues descent. Full medical deployment at Montjuïc base."
+  },
+  {
+    num: 3, date: "Jul 6", type: "mountain", typeLabel: "Mountain",
+    from: "Granollers", to: "Les Angles", km: 196,
+    risk: 61, riskLabel: "High",
+    flags: ["Pyrenees cross", "Toses descent", "3,850m climbing"],
+    why: "The Pyrenean crossing introduces technical descending on Col de Toses. Pack fragmentation on climbs creates dangerous regrouping on descents. First summit finish creates finish-line sprint risk.",
+    topRisk: "Col de Toses descent at speed with chasing groups. Crosswind sections near the Spanish border.",
+    mitigation: "Weather monitoring on Toses. Descent speed limits advisory to team cars."
+  },
+  {
+    num: 4, date: "Jul 7", type: "hilly", typeLabel: "Hilly",
+    from: "Carcassonne", to: "Foix", km: 182,
+    risk: 55, riskLabel: "Moderate",
+    flags: ["Montségur 6.9%", "Medieval roads", "Breakaway day"],
+    why: "Medium-risk transition day. The Montségur climb's narrow approach roads create bottle-necking. Foix has a technical entry, but the field is now established in racing rhythm.",
+    topRisk: "Narrow medieval road sections approaching Montségur and the Foix town entry.",
+    mitigation: "Barriers extended through Foix town center. Motorbike sweep on Montségur."
+  },
+  {
+    num: 5, date: "Jul 8", type: "flat", typeLabel: "Flat",
+    from: "Lannemezan", to: "Pau", km: 158,
+    risk: 71, riskLabel: "High",
+    flags: ["Bunch sprint", "Landes roads", "Crosswind risk"],
+    why: "Flat sprint stages carry deceptively high crash risk. The Landes forests have notoriously narrow roads with drainage ditches. Sprint lead-out crashes are statistically the most frequent incident type in modern Tour history.",
+    topRisk: "Final 3km sprint lead-out in Pau city. Echelon formation risk on exposed Landes roads.",
+    mitigation: "Sprint activation zone monitoring from 5km. All vehicles behind nominated sprint safe zone."
+  },
+  {
+    num: 6, date: "Jul 9", type: "mountain", typeLabel: "Mountain",
+    from: "Pau", to: "Gavarnie-Gèdre", km: 186,
+    risk: 88, riskLabel: "Critical",
+    flags: ["Tourmalet 17km", "NEW summit", "GC showdown", "Pyrénéen peak"],
+    why: "The hardest day of the first week. Col du Tourmalet at 2,115m, followed by an 18.7km new summit finish at Gavarnie-Gèdre. GC teams will attack aggressively. The Tourmalet descent is one of the most dangerous in Grand Tour history at competitive speeds. New road on the final climb adds uncertainty.",
+    topRisk: "Tourmalet descent at race pace with GC groups chasing. Unknown surface quality on new Gavarnie-Gèdre finale.",
+    mitigation: "Technical reconnaissance completed. Descent advisory broadcast. Medical helicopters on standby at Gavarnie."
+  },
+  {
+    num: 7, date: "Jul 10", type: "flat", typeLabel: "Flat",
+    from: "Hagetmau", to: "Bordeaux", km: 175,
+    risk: 74, riskLabel: "High",
+    flags: ["Bordeaux sprint", "Forest roads", "Place des Quinconces"],
+    why: "Bordeaux sprint finishes have historically produced crashes. The approach through the Landes forests narrows the peloton into a sprint train formation. The Place des Quinconces offers wide roads but corner entries remain technical.",
+    topRisk: "Sprint lead-out through Bordeaux's narrow approach streets before the Quinconces.",
+    mitigation: "Course widening barriers deployed 2km out. Three medical cars on sprint corridor."
+  },
+  {
+    num: 8, date: "Jul 11", type: "flat", typeLabel: "Flat",
+    from: "Périgueux", to: "Bergerac", km: 182,
+    risk: 65, riskLabel: "High",
+    flags: ["Dordogne roads", "Vine country", "2nd sprint"],
+    why: "Another sprint stage, but Dordogne valley roads have more complex terrain than a pure flat. Cobblestone sections near Bergerac historic center. Riders fatigued by the heavy first week.",
+    topRisk: "Bergerac town entry with historic cobblestones and tight corners.",
+    mitigation: "Cobblestone sections flagged to team directors. Speed monitoring activated 8km from finish."
+  },
+  {
+    num: 9, date: "Jul 12", type: "hilly", typeLabel: "Hilly",
+    from: "Malemort", to: "Ussel", km: 185,
+    risk: 58, riskLabel: "Moderate",
+    flags: ["3,400m climb", "Pre-rest day", "No flat km"],
+    why: "No flat sections means constant positional jockeying. Riders pushing for pre-rest-day breakaway attempts create compressed peloton dynamics. Medium terrain on moderately technical roads.",
+    topRisk: "Compressed field on rolling roads with no natural regrouping flat sections.",
+    mitigation: "Standard deployment. Team radio advisory on descent sections."
+  },
+  { rest: true, label: "REST DAY 1 — Cantal Region", date: "Jul 13" },
+  {
+    num: 10, date: "Jul 14", type: "mountain", typeLabel: "Mountain",
+    from: "Aurillac", to: "Le Lioran / Puy Mary", km: 167,
+    risk: 82, riskLabel: "Critical",
+    flags: ["Bastille Day", "NEW Col Griffoul", "Puy Mary", "Crowd surge risk"],
+    why: "Bastille Day creates the highest crowd density of the Tour. Millions of spectators line the Puy Mary approaches — historically a crowd encroachment risk. A new climb (Col de la Griffoul) adds route uncertainty. GC riders motivated to attack on national holiday.",
+    topRisk: "Crowd encroachment on Puy Mary approach. New Col de la Griffoul with unknown surface conditions.",
+    mitigation: "Gendarmerie density doubled. Crowd control barriers extended 500m beyond normal. Helicopter surveillance on Puy Mary."
+  },
+  {
+    num: 11, date: "Jul 15", type: "flat", typeLabel: "Flat",
+    from: "Vichy", to: "Nevers", km: 161,
+    risk: 62, riskLabel: "High",
+    flags: ["Loire sprint", "Wind exposure", "Echelon risk"],
+    why: "The Loire valley's open plains are exposed to crosswinds. Echelon formation splits have a high probability in these conditions. When the peloton splits on echelons, positioning panic creates crashes.",
+    topRisk: "Crosswind echelon formation on Loire valley plains. Sprint finish position battles in Nevers.",
+    mitigation: "Weather monitoring activated. Radio advisory to team directors on echelon risk zones."
+  },
+  {
+    num: 12, date: "Jul 16", type: "flat", typeLabel: "Flat",
+    from: "Circuit Magny-Cours", to: "Chalon-sur-Saône", km: 181,
+    risk: 57, riskLabel: "Moderate",
+    flags: ["F1 circuit start", "Burgundy vineyards", "Wind exposed"],
+    why: "The F1 circuit start is smooth but the transition onto open Burgundy roads introduces crosswind exposure. Medium sprint risk in Chalon with wider finishing straight reducing bottleneck pressure.",
+    topRisk: "Crosswind sections through open Burgundy plateau mid-stage.",
+    mitigation: "Standard sprint deployment. Weather advisory from km 80."
+  },
+  {
+    num: 13, date: "Jul 17", type: "hilly", typeLabel: "Hilly",
+    from: "Dole", to: "Belfort", km: 205,
+    risk: 48, riskLabel: "Moderate",
+    flags: ["Longest stage", "Jura hills", "Breakaway likely"],
+    why: "The longest stage is typically a breakaway day with a more controlled peloton behind. Jura roads are technical but the overall race dynamics favour a non-sprint finale. Rider fatigue from accumulated days could be a secondary factor.",
+    topRisk: "Late-race fatigue on Jura technical descents in a long day's racing.",
+    mitigation: "Descent speed advisories from km 160. Medical resupply at mid-stage."
+  },
+  {
+    num: 14, date: "Jul 18", type: "mountain", typeLabel: "Mountain",
+    from: "Mulhouse", to: "Le Markstein Fellering", km: 155,
+    risk: 77, riskLabel: "High",
+    flags: ["2 NEW climbs", "Grand Ballon", "Vosges forest", "Short & explosive"],
+    why: "Two brand-new climbs (Col du Page, Col du Haag) mean no historical telemetry baseline for these road segments. The short stage length forces immediate aggression. Vosges forest roads are notoriously narrow with steep camber.",
+    topRisk: "New Col du Page and Col du Haag with zero crash history data. Narrow Vosges forest descents.",
+    mitigation: "Technical reconnaissance team deployed. Descent barriers on new climb sections. Conservative speed advisories."
+  },
+  {
+    num: 15, date: "Jul 19", type: "mountain", typeLabel: "Mountain",
+    from: "Champagnole", to: "Plateau de Solaison", km: 184,
+    risk: 84, riskLabel: "Critical",
+    flags: ["NEW summit", "9.1% avg grade", "Pre-rest day attack", "Steepest finale"],
+    why: "Plateau de Solaison's 11.3km at 9.1% average is the steepest summit finish of the race. The pre-rest-day timing means GC teams will attack maximally. The new summit adds telemetry uncertainty. High exertion at extreme gradient creates acute medical risk beyond collision.",
+    topRisk: "Maximum GC attacks on a new 9.1% climb with no historical rider behavior data. Medical risk from exertion at altitude.",
+    mitigation: "Medical helicopter pre-positioned at Solaison. Ambulance every 3km on final ascent. Crowd barriers doubled."
+  },
+  { rest: true, label: "REST DAY 2 — Haute-Savoie", date: "Jul 20" },
+  {
+    num: 16, date: "Jul 21", type: "itt", typeLabel: "ITT",
+    from: "Évian-les-Bains", to: "Thonon-les-Bains", km: 26,
+    risk: 38, riskLabel: "Low",
+    flags: ["Solo ITT", "Lake Geneva", "Côte de Larringes 4.3%"],
+    why: "Individual time trials are inherently lower-risk — riders start at intervals, no pack dynamics. The Lake Geneva road is well-surfaced. The Côte de Larringes adds some technical complexity but one rider at a time reduces crash cascade probability to near zero.",
+    topRisk: "High-speed descent sections on wet road if weather turns. Solo rider medical events at exertion limits.",
+    mitigation: "Medical car follows each GC rider. Finish area clear zone enforced."
+  },
+  {
+    num: 17, date: "Jul 22", type: "flat", typeLabel: "Flat",
+    from: "Chambéry", to: "Voiron", km: 175,
+    risk: 70, riskLabel: "High",
+    flags: ["Last sprint day", "Alps entry", "High motivation"],
+    why: "The final chance for sprinters before the Alpine climbs creates extreme motivation and aggression in lead-out positioning. Riders who know their race is over unless they win today will take risks. Chambéry-Voiron has technical urban entries.",
+    topRisk: "Desperate sprint lead-outs from teams fighting for their last win opportunity of the Tour.",
+    mitigation: "Full sprint corridor barrier deployment. Three medical units at 5km, 2km, and finish."
+  },
+  {
+    num: 18, date: "Jul 23", type: "mountain", typeLabel: "Mountain",
+    from: "Voiron", to: "Orcières-Merlette", km: 185,
+    risk: 79, riskLabel: "High",
+    flags: ["Col de Manse", "Col du Festre", "3,950m climbing", "GC attacks"],
+    why: "3,950m of climbing with multiple high-gradient passes before a summit finish. This stage will decide provisional GC standings two days before Paris. The Col du Festre is a technical descent at race pace. Cumulative fatigue from 17 stages amplifies error rate.",
+    topRisk: "Col du Festre descent in race conditions after 150km of high-effort climbing.",
+    mitigation: "Technical descent briefing to directeurs sportifs. Medical helicopters at Col de Manse summit."
+  },
+  {
+    num: 19, date: "Jul 24", type: "mountain", typeLabel: "Mountain",
+    from: "Gap", to: "Alpe d'Huez (Day 1)", km: 128,
+    risk: 91, riskLabel: "Critical",
+    flags: ["21 hairpins", "Alpe d'Huez", "Crowd density", "13.8km @ 8.1%"],
+    why: "Alpe d'Huez is statistically the highest crowd-density km in world cycling. The 21 hairpins create a corridor of millions of spectators with historically documented crowd encroachment. The 8.1% average gradient over 13.8km creates significant rider swerving behavior under physical duress.",
+    topRisk: "Crowd encroachment on hairpins 7–15, the densest section. Spectators in the road on the final 3km.",
+    mitigation: "Full gendarmerie deployment on all 21 hairpins. Crowd barriers 2m deep minimum. Helicopter surveillance. Medical units at every hairpin."
+  },
+  {
+    num: 20, date: "Jul 25", type: "mountain", typeLabel: "Mountain",
+    from: "Le Bourg-d'Oisans", to: "Alpe d'Huez (Day 2)", km: 171,
+    risk: 95, riskLabel: "Critical",
+    flags: ["QUEEN STAGE", "5,600m climb", "Galibier 2,642m", "NEW Sarenne", "Alpe d'Huez #2"],
+    why: "The most dangerous day of the Tour. 5,600m of climbing including Col de la Croix de Fer, Col du Télégraphe, Col du Galibier at 2,642m, and the new Col de Sarenne descent — all before a second consecutive Alpe d'Huez finish. The race will be won and lost here. Maximum aggression, maximum fatigue, maximum crowd density on the same mountain as yesterday.",
+    topRisk: "New Col de Sarenne descent at race pace with no crash history data. Second consecutive Alpe d'Huez day means crowd is larger and more emboldened. Galibier altitude creates medical risk.",
+    mitigation: "Highest deployment of the Tour: 12 medical units, 3 helicopters, full gendarmerie. New Sarenne descent under maximum monitoring. Altitude medical protocol activated above 2,400m."
+  },
+  {
+    num: 21, date: "Jul 26", type: "flat", typeLabel: "Flat",
+    from: "Thoiry", to: "Paris Champs-Élysées", km: 130,
+    risk: 66, riskLabel: "High",
+    flags: ["Montmartre ×3", "Rue Lepic", "Champs-Élysées", "Cobbles"],
+    why: "The Champs-Élysées cobblestone surface and the three passes of Rue Lepic through Montmartre (a narrow cobbled climb) create genuine crash risk on what is nominally a procession day. The sprint on slippery Parisian cobbles has a long history of crashes.",
+    topRisk: "Rue Lepic cobblestones under Montmartre during sprint lead-out positioning. Champs-Élysées wet cobbles if it rains.",
+    mitigation: "Water drainage checked 24h prior. Motorbike sweeps on Rue Lepic. Full Paris BSPP medical deployment."
+  }
+];
+
+function getRiskColor(score) {
+  if (score >= 80) return '#FF3B3B';
+  if (score >= 60) return '#FF8C00';
+  if (score >= 40) return '#FFD100';
+  return '#00C853';
+}
+
+function getRiskClass(label) {
+  const map = { 'Critical': 'risk-critical', 'High': 'risk-high', 'Moderate': 'risk-moderate', 'Low': 'risk-low' };
+  return map[label] || 'risk-low';
+}
+
+function getTypeClass(type) {
+  const map = { flat: 'type-flat', hilly: 'type-hilly', mountain: 'type-mountain', ttt: 'type-ttt', itt: 'type-itt' };
+  return map[type] || 'type-flat';
+}
+
+let openRow = null;
+
+function buildTable() {
+  const tbody = document.getElementById('stageBody');
+  stages.forEach((s, i) => {
+    if (s.rest) {
+      const tr = document.createElement('tr');
+      tr.className = 'rest-row';
+      tr.innerHTML = `<td colspan="8"><span class="rest-label">⛺ ${s.label} — ${s.date}</span></td>`;
+      tbody.appendChild(tr);
+      return;
+    }
+
+    const color = getRiskColor(s.risk);
+    const riskClass = getRiskClass(s.riskLabel);
+    const typeClass = getTypeClass(s.type);
+    const hotFlags = ['Crowd surge risk', 'Crowd density', 'Bastille Day', 'GC showdown', 'QUEEN STAGE', 'NEW summit', 'NEW Col Griffoul'];
+
+    const flagsHtml = s.flags.map(f =>
+      hotFlags.some(h => f.includes(h.split(' ')[0])) ? `<span class="flag-tag hot">${f}</span>` : `<span class="flag-tag">${f}</span>`
+    ).join('');
+
+    const tr = document.createElement('tr');
+    tr.dataset.idx = i;
+    tr.innerHTML = `
+      <td class="stage-num">${String(s.num).padStart(2,'0')}</td>
+      <td class="stage-date">${s.date}</td>
+      <td class="stage-route"><strong>${s.from}</strong> <span style="color:var(--muted)">→</span> ${s.to}</td>
+      <td><span class="stage-type ${typeClass}">${s.typeLabel}</span></td>
+      <td class="stage-km">${s.km} km</td>
+      <td class="risk-cell">
+        <div class="risk-bar-wrap">
+          <div class="risk-bar-bg"><div class="risk-bar-fill" style="width:${s.risk}%; background:${color}"></div></div>
+          <div class="risk-score" style="color:${color}">${s.risk}</div>
+        </div>
+      </td>
+      <td><span class="risk-label ${riskClass}">${s.riskLabel}</span></td>
+      <td class="stage-flags">${flagsHtml}</td>
+    `;
+
+    const detailTr = document.createElement('tr');
+    detailTr.className = 'detail-panel';
+    detailTr.dataset.detail = i;
+    detailTr.innerHTML = `
+      <td colspan="8">
+        <div class="detail-inner">
+          <div class="detail-block">
+            <div class="detail-block-label">Risk Analysis</div>
+            <div class="detail-block-text">${s.why}</div>
+          </div>
+          <div class="detail-block">
+            <div class="detail-block-label">Top Risk Vector</div>
+            <div class="detail-block-text"><strong>${s.topRisk}</strong></div>
+          </div>
+          <div class="detail-block">
+            <div class="detail-block-label">Recommended Mitigation</div>
+            <div class="detail-block-text">${s.mitigation}</div>
+          </div>
+        </div>
+      </td>
+    `;
+
+    tr.addEventListener('click', () => {
+      const isOpen = detailTr.classList.contains('open');
+      if (openRow && openRow !== detailTr) openRow.classList.remove('open');
+      detailTr.classList.toggle('open', !isOpen);
+      openRow = isOpen ? null : detailTr;
+    });
+
+    tbody.appendChild(tr);
+    tbody.appendChild(detailTr);
+  });
+}
+
+buildTable();
+
+function toggleBtn() {
+  document.getElementById('enterBtn').disabled = !document.getElementById('agreeCheck').checked;
+}
+
+function enterSite() {
+  const gate = document.getElementById('accessGate');
+  const main = document.getElementById('mainContent');
+  gate.style.opacity = '0';
+  gate.style.transition = 'opacity 0.4s ease';
+  setTimeout(() => {
+    gate.style.display = 'none';
+    main.style.display = 'block';
+  }, 400);
+}
+</script>
+</div> <!-- /mainContent -->
 </body>
 </html>
