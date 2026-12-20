@@ -55,6 +55,13 @@
     color: var(--muted); letter-spacing: 0.1em;
     text-transform: uppercase;
   }
+  .nav-sim {
+    font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--yellow); text-decoration: none;
+    border-bottom: 1px solid var(--yellow); padding: 4px 0;
+  }
+  .nav-sim:hover { color: var(--white); border-color: var(--white); }
+  @media (max-width: 640px) { .nav-tag { display: none; } }
   .live-badge {
     display: flex; align-items: center; gap: 6px;
     font-family: var(--font-mono); font-size: 11px;
@@ -464,6 +471,7 @@
 <nav>
   <div class="nav-logo">Pelo<span>Risk</span></div>
   <div class="nav-tag">Crash Intelligence · Tour de France 2026</div>
+  <a class="nav-sim" href="safety/">Race safety simulator →</a>
   <div class="live-badge"><div class="live-dot"></div> Live Model</div>
 </nav>
 

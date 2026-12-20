@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="description" content="A what-if simulator of cars getting onto closed pro cycling race routes, comparing start time, lead car gap, drones, and marshals or closures. Synthetic data.">
+<title>Race road safety simulator · PeloRisk</title>
+<meta name="claude:search" content="A long-scroll data story about cars getting onto closed pro cycling race routes, with a simulation notice, TL;DR and definitions at the top. Chapters compare four strategies with charts: start time, lead car gap, drones, and marshals or full closures. An interactive simulator with sliders, then a detailed methods section with assumptions, regression and sensitivity. Also called a race safety model, Monte Carlo simulation or peloton risk explainer.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400;62..125,600;112,800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f1f1f1);--mute:light-dark(#5f5f5f,#9a9a9a);--line:light-dark(#d9d9d9,#2c2c2c);--soft:light-dark(#f3f3f3,#1a1a1a);--red:#e4002b;--a:light-dark(#111,#eee);--b:#8a8a8a;--c:#e4002b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.6 Archivo,system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.in{max-width:1240px;margin:0 auto}
+.col{max-width:720px}
+.top{border-top:10px solid var(--ink)}
+h1{font-stretch:112%;font-weight:800;font-size:clamp(34px,5.4vw,56px);line-height:1.03;margin:.2em 0 .35em;max-width:20ch}
+h2{font-stretch:112%;font-weight:800;font-size:clamp(25px,3.2vw,36px);line-height:1.08;margin:0 0 .5em;max-width:26ch}
+h3{font-stretch:112%;font-weight:800}
+p{max-width:68ch;margin:0 0 1em}
+.kick{font-weight:600;color:var(--red);font-size:15px}
+.dek{font-size:clamp(18px,2vw,21px);line-height:1.45;max-width:58ch}
+.by{color:var(--mute);font-size:14px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;border-top:3px solid var(--ink);border-bottom:1px solid var(--line);padding:14px 0 16px;margin:26px 0}
+@media(max-width:700px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stats b{display:block;font-stretch:112%;font-weight:800;font-size:clamp(34px,5vw,58px);line-height:1;font-variant-numeric:tabular-nums}
+.stats b.r{color:var(--red)}
+.stats small{display:block;color:var(--mute);font-size:13px;line-height:1.3;margin-top:6px}
+.notice{border:2px solid var(--red);padding:12px 16px;font-size:15px;max-width:90ch;margin:0 0 28px}.notice b{color:var(--red)}
+.tl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);border-top:3px solid var(--ink);padding-top:14px}
+@media(max-width:820px){.tl{grid-template-columns:minmax(0,1fr)}}
+.tl h3{margin:0 0 8px;font-size:20px}
+.tl ul{margin:0;padding-left:1.1em;font-size:16px}.tl li{margin-bottom:8px}
+.tl dl{margin:0;display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr);gap:6px 14px;font-size:15px}
+.tl dt{font-weight:700}.tl dd{margin:0;color:var(--mute)}
+@media(max-width:480px){.tl dl{grid-template-columns:minmax(0,1fr)}.tl dd{margin-bottom:6px}}
+.ch{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:clamp(20px,4vw,56px);align-items:start}
+@media(max-width:860px){.ch{grid-template-columns:minmax(0,1fr)}}
+.num{font-stretch:112%;font-weight:800;color:var(--red);font-size:15px;margin-bottom:6px}
+.fig{border-top:3px solid var(--ink);padding-top:10px}
+.fig .cap{font-weight:600;font-size:15px;margin:0 0 6px}
+.fig .src{color:var(--mute);font-size:13px;margin-top:8px}
+.big{font-stretch:112%;font-weight:800;font-size:clamp(40px,6vw,72px);line-height:1;color:var(--red);margin:.1em 0 .15em}
+svg{display:block;width:100%;overflow:visible}
+.leg{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--mute);margin-top:6px}
+.leg i{display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:-1px}
+.bars .r{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,2fr) 70px;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.bars .t{font-size:15px;line-height:1.3}
+.bars .tr{position:relative;height:20px;background:var(--soft)}
+.bars .f{position:absolute;inset:0 auto 0 0;background:var(--ink)}
+.bars .f.hi{background:var(--red)}
+.bars .ci{position:absolute;top:-4px;bottom:-4px;border-left:2px solid var(--red);border-right:2px solid var(--red)}
+.bars .r.base .f{background:var(--b)}
+.bars .v{font-weight:800;text-align:right;font-variant-numeric:tabular-nums;font-size:15px}
+@media(max-width:600px){.bars .r{grid-template-columns:minmax(0,1fr) 64px}.bars .tr{grid-column:1/-1;grid-row:2}}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:8px}
+@media(max-width:700px){.three{grid-template-columns:minmax(0,1fr)}}
+.three div{border-top:6px solid var(--a);padding-top:8px}
+.three div:nth-child(2){border-color:var(--b)}.three div:nth-child(3){border-color:var(--c)}
+.three h3{margin:0 0 4px;font-size:18px}.three p{font-size:15px;margin:0}
+.sim{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:clamp(20px,3vw,44px);margin-top:20px}
+@media(max-width:820px){.sim{grid-template-columns:minmax(0,1fr)}}
+.ctl label{display:block;font-weight:600;font-size:15px;margin-top:16px}
+.ctl label span{float:right;font-weight:800;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:44px;accent-color:var(--red)}
+.seg{display:flex;margin-top:6px;border:2px solid var(--ink)}
+.seg button{flex:1;min-height:44px;border:0;background:transparent;color:var(--ink);font:600 15px Archivo,sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.pre{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.pre button{min-height:44px;padding:0 14px;border:2px solid var(--ink);background:transparent;color:var(--ink);font:600 14px Archivo,sans-serif;cursor:pointer}
+.kpi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;border-top:3px solid var(--ink);padding-top:12px}
+.kpi b{display:block;font-stretch:112%;font-weight:800;font-size:clamp(30px,4.6vw,54px);line-height:1;font-variant-numeric:tabular-nums}
+.kpi small{color:var(--mute);font-size:13px;line-height:1.3;display:block;margin-top:6px}
+#d.up{color:var(--red)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:15px}
+th,td{text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:600;border-bottom:2px solid var(--ink)}
+.sig{color:var(--red);font-weight:800}
+.alt{background:var(--soft)}
+.toc{display:flex;gap:6px 20px;flex-wrap:wrap;font-size:14px;font-weight:600;border-top:1px solid var(--line);padding-top:10px;margin-top:22px}
+.toc a{color:var(--ink);text-decoration:none;border-bottom:2px solid var(--red)}
+a{color:inherit}
+ol.lim{padding-left:1.2em;max-width:70ch}ol.lim li{margin-bottom:8px}
+footer{color:var(--mute);font-size:14px}
+html{scroll-padding-top:20px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+
+<section class="band top"><div class="in">
+<div class="kick"><a href="/" style="text-decoration:none">← PeloRisk</a> · Dolly Dogiparthy · December 2026</div>
+<h1>Five minutes ahead, and a marshal at every corner</h1>
+<p class="dek">We simulated 144 side roads on a 180 km stage across 7,728 combinations of race policy, then ran each headline strategy for 4,000 stages, to ask a simple question: what actually keeps cars off a closed race route?</p>
+<div class="stats">
+<div><b>7,728</b><small>policy combinations simulated</small></div>
+<div><b>4,000</b><small>stages per headline scenario</small></div>
+<div><b class="r">−69%</b><small>incursions with a full, pre-announced closure</small></div>
+<div><b class="r">5 min</b><small>best lead car gap ahead of the break</small></div>
+</div>
+<div class="notice" role="note"><b>This is a simulation.</b> Every number on this page comes from a what-if model run on synthetic data, not from real races. It shows how each strategy behaves if the assumptions in the methods section hold. Treat it as a way to compare ideas and decide what to measure, not as evidence about any race or organizer.</div>
+<div class="tl">
+<div><h3>TL;DR</h3><ul>
+<li><b>Marshals and closures are the biggest lever.</b> Marshals at 80% of junctions cut incursions by about a third. A pre-announced full closure cuts about two thirds.</li>
+<li><b>Drones help, but less.</b> Covering half the route cuts about a fifth. Someone on the ground still has to stop the car.</li>
+<li><b>The lead car gap has a sweet spot of about 5 minutes.</b> A fixed distance shrinks below it on fast descents. Timing the gap to the break's speed fixes that at almost no cost.</li>
+<li><b>Start time barely matters.</b> Moving the start from 10:00 to 14:00 changes incursions by about 5%.</li>
+</ul></div>
+<div><h3>Definitions</h3><dl>
+<dt>Incursion</dt><dd>An unauthorised car or motorbike on the race road while riders are on it, or still on it when they arrive.</dd>
+<dt>The break</dt><dd>The front of the race, usually the breakaway.</dd>
+<dt>Lead car</dt><dd>The police or organizer car ahead of the race that clears and closes the road.</dd>
+<dt>Gap</dt><dd>How far the lead car runs ahead of the break, either as a fixed distance (km) or as time (minutes).</dd>
+<dt>Rolling closure</dt><dd>Each road shuts only as the race approaches and reopens after the broom wagon passes.</dd>
+<dt>Full closure</dt><dd>The route is shut and announced well ahead, with diversions in place.</dd>
+<dt>Marshal</dt><dd>A person or officer stationed at a side road to stop traffic.</dd>
+<dt>Race-hour</dt><dd>One hour of racing. Incursions per 100 race-hours lets long and short stages be compared.</dd>
+<dt>Rate ratio, 95% CI</dt><dd>A rate ratio of 0.85 means 15% fewer incursions. The confidence interval is the range the true value likely sits in.</dd>
+</dl></div>
+</div>
+<nav class="toc"><a href="#why">Why</a><a href="#how">Three ways in</a><a href="#gap">The gap</a><a href="#start">Start time</a><a href="#ground">Marshals</a><a href="#drones">Drones</a><a href="#all">All together</a><a href="#proof">Could data prove it?</a><a href="#sim">Try it</a><a href="#methods">Methods</a></nav>
+</div></section>
+
+<section class="band" id="why"><div class="in col">
+<div class="num">01 · Why</div>
+<h2>A car on a closed road</h2>
+<p>On 14 August 2026, during stage eight of the Volta a Portugal, 19-year-old Finlay Tarling was killed after a vehicle that had entered the race route struck him. He was the younger brother of Josh Tarling. Four months later, his family says it is still waiting to be told how it happened.</p>
+<p>Since then, riders have staged a sit-in at Il Lombardia, and Tom Pidcock has said he would back a strike. His line is simple: if you can't make the race safe, you can't have the race. Clips of cars and motorbikes on race routes keep appearing.</p>
+<p>The riders have the anger and the footage. What's missing is a shared way to say which fixes work, and by how much. This page is a first attempt at that: a model you can argue with.</p>
+</div></section>
+
+<section class="band alt" id="how"><div class="in">
+<div class="num">02 · The mechanism</div>
+<h2>There are three ways a car gets in</h2>
+<p>Every incursion in the model happens at a side road, a driveway or a junction. There are about 144 of them on a 180 km stage, and each one fails in one of three ways.</p>
+<div class="three">
+<div><h3>Can't pull off in time</h3><p>A car is already on the race road when the lead car passes. It needs a couple of minutes to find somewhere to turn off. If the gap to the riders is shorter than that, it's still there when they arrive.</p></div>
+<div><h3>Slips on after the lead car</h3><p>A driver arrives at a junction after the lead car has gone and the riders haven't come yet. With no marshal, some ignore the signs and pull out.</p></div>
+<div><h3>Loses patience</h3><p>The road stays shut from the lead car to the broom wagon. The longer a driver waits, the more likely they are to go anyway, often straight into the back of the race.</p></div>
+</div>
+</div></section>
+
+<section class="band" id="gap"><div class="in ch">
+<div>
+<div class="num">03 · Strategy 2: the lead car</div>
+<h2>The lead car gap has a sweet spot</h2>
+<p>Push the lead car further ahead and the first failure, cars that can't get off in time, almost disappears. But the road now stays shut longer, so more drivers lose patience. The two effects cross.</p>
+<div class="big">≈ 5 min</div>
+<p>That's the best gap ahead of the break under our central assumptions. Halve or double any single uncertain input and it moves to somewhere between 3 and 7 minutes. It never goes to zero, and it never goes to "as far as possible".</p>
+<p>Today most lead cars hold a rough distance, not a time. A fixed 3.5 km gives about 7 minutes on a climb but only about 3.4 minutes on a fast descent, and descents are exactly where an incursion does the most harm. Timing the gap to the break's live speed keeps it in the safe window on every stretch.</p>
+</div>
+<div>
+<div class="fig"><p class="cap">Incursions per stage by lead car gap, split by cause</p>
+<svg id="u" height="300" role="img" aria-label="Stacked area chart: incursions fall then rise as lead car gap grows, lowest near 5 minutes"></svg>
+<div class="leg"><span><i style="background:var(--a)"></i>Can't pull off in time</span><span><i style="background:var(--b)"></i>Slips on after lead car</span><span><i style="background:var(--c)"></i>Loses patience</span></div>
+<p class="src">Timed gap; noon start, 40% of junctions marshalled, no drones, rolling closure.</p></div>
+<div class="fig" style="margin-top:28px"><p class="cap">Real time gap from a fixed 3.5 km lead, by local race speed</p><div class="bars" id="spd"></div></div>
+</div>
+</div></section>
+
+<section class="band alt" id="start"><div class="in ch">
+<div>
+<div class="num">04 · Strategy 1: start time</div>
+<h2>Start time is the lever that isn't</h2>
+<p>The idea is reasonable. Rural roads have a morning commute, a midday errand rush and an evening commute home. A race that passes a town at 1 pm meets more impatient drivers than one passing at 10 am.</p>
+<p>The model agrees on the direction but not the size. Moving the start from 9:00 to 14:00 changes incursions by under 10%. Stages are four hours long, so whatever the start, the race still crosses several traffic peaks. And TV slots fix most start times anyway.</p>
+<p>A better version of this idea is local, not global. Avoid sending the race through the busiest towns at school pick-up or market time. That's a route-planning decision, not a start-time one.</p>
+</div>
+<div class="fig"><p class="cap">Incursions per stage by start time</p><div class="bars" id="st"></div><p class="src">Lead car 3 km ahead, 40% marshalled, no drones, rolling closure.</p></div>
+</div></section>
+
+<section class="band" id="ground"><div class="in ch">
+<div>
+<div class="num">05 · Strategy 4: marshals and closures</div>
+<h2>People at junctions do most of the work</h2>
+<p>A marshal changes both driver behaviours at once. Fewer drivers ignore the signs, and fewer give up waiting. In the model, each extra 10% of junctions with a marshal cuts incursions by about 15%.</p>
+<p>A pre-announced full closure works differently. Diversions keep most traffic away before the race arrives, so there are fewer cars to stop in the first place. With the same marshals, it cuts incursions by about two thirds.</p>
+<p>This is the expensive answer. It costs people, police hours and goodwill in the towns on the route. But it's the one that moves the number.</p>
+</div>
+<div class="fig"><p class="cap">Incursions per stage by share of junctions marshalled</p><div class="bars" id="mar"></div>
+<div class="leg"><span><i style="background:var(--a)"></i>Rolling closure</span><span><i style="background:var(--c)"></i>Full, pre-announced closure</span></div><p class="src">Lead car 3 km ahead, noon start, no drones.</p></div>
+</div></section>
+
+<section class="band alt" id="drones"><div class="in ch">
+<div>
+<div class="num">06 · Strategy 3: drones</div>
+<h2>Drones see the car. They can't stop it.</h2>
+<p>A drone flying ahead of the race can spot a car heading for the course before the lead car passes, and radio a moto to intercept. In the model it spots 85% of these and 70% get stopped in time.</p>
+<p>Covering half the route cuts incursions by about a fifth. Coverage is the catch: airspace permits, battery swaps, pilots and weather mean no race flies the whole route. Drones are best as a spotter for the marshals, not a replacement for them.</p>
+</div>
+<div class="fig"><p class="cap">Incursions per stage by share of route covered by drones</p><div class="bars" id="dr"></div><p class="src">Lead car 3 km ahead, noon start, 40% marshalled, rolling closure.</p></div>
+</div></section>
+
+<section class="band" id="all"><div class="in">
+<div class="num">07 · All together</div>
+<h2>A cheap package cuts incursions by 60%</h2>
+<p>Each row changes one lever from today's practice. The last row combines the cheaper ones: a lead car timed 5 minutes ahead, marshals at 80% of junctions, and drones over half the route. Bars are mean incursions per stage over 4,000 simulated stages, and red brackets are 95% confidence intervals.</p>
+<div class="bars" id="bars"></div>
+</div></section>
+
+<section class="band alt" id="proof"><div class="in ch">
+<div>
+<div class="num">08 · The statistics</div>
+<h2>Could a real season prove any of this?</h2>
+<p>We simulated a season of 600 stages with randomly mixed policies, then fitted the regression an analyst would run on real data: a Poisson model of incursions per race-hour.</p>
+<p>Marshals, closures and drones come out clearly significant. Start time and lead car gap do not, even though the model contains a real gap effect. Their effects are too small or too curved to see in one season. To get evidence on timing, the sport needs either several seasons of logged incursions or a model like this one.</p>
+<p style="font-size:14px;color:var(--mute)">Significance on synthetic data only confirms the model's own assumptions. It shows what real data could and couldn't detect.</p>
+</div>
+<div class="scroll"><table class="stack" id="glm"><thead><tr><th>Lever</th><th>Rate ratio</th><th>95% CI</th><th>p</th></tr></thead><tbody></tbody></table></div>
+</div></section>
+
+<section class="band" id="sim"><div class="in">
+<div class="num">09 · Try it</div>
+<h2>Set the levers yourself</h2>
+<p>Every combination below was simulated ahead of time. Move a slider and the chart shows incursions across every lead car gap for the other settings you've picked. The circle marks your gap.</p>
+<div class="sim">
+<div class="ctl">
+<label>Lead car rule</label>
+<div class="seg" role="group" aria-label="Lead car rule"><button id="mD" aria-pressed="true">Fixed distance</button><button id="mT" aria-pressed="false">Timed to the break</button></div>
+<label for="g">Lead car ahead of the break <span id="gv"></span></label>
+<input type="range" id="g">
+<label for="s">Stage start time <span id="sv"></span></label>
+<input type="range" id="s" min="0" max="6" step="1">
+<label for="m">Junctions with a marshal <span id="mv"></span></label>
+<input type="range" id="m" min="0" max="5" step="1">
+<label for="dr2">Route covered by drones <span id="dv"></span></label>
+<input type="range" id="dr2" min="0" max="3" step="1">
+<label>Road closure</label>
+<div class="seg" role="group" aria-label="Road closure"><button id="cR" aria-pressed="true">Rolling</button><button id="cF" aria-pressed="false">Full, pre-announced</button></div>
+<div class="pre"><button id="pB">Today's practice</button><button id="pP">Recommended package</button></div>
+</div>
+<div>
+<div class="kpi">
+<div><b id="k1">–</b><small>incursions per stage</small></div>
+<div><b id="k2">–</b><small>per 100 race-hours</small></div>
+<div><b id="d">–</b><small>vs today's practice</small></div>
+</div>
+<p style="margin:20px 0 4px;font-weight:600;font-size:15px">Incursions per stage across lead car gaps, other levers as set</p>
+<svg id="ch" height="300" role="img" aria-label="Stacked area chart of expected incursions by cause across lead car gaps"></svg>
+<div class="leg"><span><i style="background:var(--a)"></i>Can't pull off in time</span><span><i style="background:var(--b)"></i>Slips on after lead car</span><span><i style="background:var(--c)"></i>Loses patience</span></div>
+<p id="load" style="color:var(--mute);font-size:14px">Loading 7,728 simulated scenarios…</p>
+</div>
+</div>
+</div></section>
+
+<section class="band alt" id="methods"><div class="in">
+<div class="num">10 · Methods</div>
+<h2>How we built it</h2>
+<div class="ch">
+<div>
+<p>Each simulated stage is 180 km with about 144 side roads and driveways that need controlling. Traffic at each one follows a rural weekday pattern, with a morning commute, a midday errand bump and an evening commute. Junction traffic is spread unevenly, so a few busy town junctions carry most of it.</p>
+<p>The race head rides at 42 km/h on average, faster on descents and slower on climbs. For each junction we work out the expected number of incursions from each of the three causes in closed form, then add them up for the stage. Observed stages are drawn at random around that expectation (Poisson), which gives the confidence intervals.</p>
+<p>The interactive grid covers 23 lead car settings, 7 start times, 6 marshal levels, 4 drone levels and both closure types. That's 7,728 combinations, each averaged over 200 stages using the same random draws so the curves are smooth. Headline scenarios use 4,000 stages each. The season regression uses 600 stages with random policies, fitted with a Poisson GLM and race-hours as the exposure. Everything was written in Python with NumPy, SciPy and statsmodels.</p>
+<h3 style="font-size:20px;margin-top:28px">What this model can't tell you</h3>
+<ol class="lim">
+<li>The assumptions are ours, not measured. Change them and the numbers change, though the best gap stays at 3 to 7 minutes.</li>
+<li>It counts incursions, not crashes or injuries. Severity depends on speed, terrain and where in the race the car appears.</li>
+<li>Marshals, drones and closures cost very different amounts. The model doesn't price them.</li>
+<li>Real drivers, police and organizers adapt. A fixed probability can't capture that.</li>
+</ol>
+<h3 style="font-size:20px;margin-top:28px">What would make it real</h3>
+<p>A logged count of every incursion: time, place, road type, closure type and marshal presence. Most of this already exists in race broadcasts and onboard footage. A computer-vision pipeline could pull it out, frame by frame, the same way recent projects have measured sports footage at scale. Add local traffic counts and the model's assumptions can be replaced, one by one, with data.</p>
+</div>
+<div>
+<div class="scroll"><table class="stack"><thead><tr><th>Assumption</th><th>Value used</th></tr></thead><tbody id="asm"></tbody></table></div>
+<p class="cap" style="font-weight:600;font-size:15px;margin:28px 0 6px">Sensitivity: best timed gap if one assumption is halved or doubled</p>
+<div class="scroll"><table class="stack" id="sens"><thead><tr><th>Assumption</th><th>Halved</th><th>Doubled</th></tr></thead><tbody></tbody></table></div>
+</div>
+</div>
+</div></section>
+
+<footer class="band"><div class="in">PeloRisk · a what-if model for riders, the CPA and SafeR to argue with. Synthetic data, December 2026. Background on Finlay Tarling: <a href="https://en.wikipedia.org/wiki/Finlay_Tarling">Wikipedia</a>.</div></footer>
+
+<script>
+{
+const R={"u":[[1.125,0.11,0.271],[0.777,0.195,0.313],[0.494,0.262,0.358],[0.312,0.314,0.408],[0.2,0.354,0.462],[0.131,0.386,0.52],[0.088,0.41,0.583],[0.06,0.429,0.65],[0.042,0.444,0.722],[0.03,0.456,0.798],[0.021,0.465,0.878],[0.016,0.471,0.963],[0.011,0.477,1.052],[0.009,0.481,1.145],[0.006,0.484,1.243]],
+"start":[0.976,1.007,1.033,1.047,1.058,1.068,1.031],"mar":[1.453,1.253,1.047,0.847,0.638,0.436],"marF":[0.49,0.409,0.327,0.247,0.164,0.083],"dr":[1.047,0.922,0.799,0.676],
+"scen":[{"label":"Today's practice: lead car 3 km ahead, 40% of junctions marshalled, noon start","mean":1.042,"lo":1.009,"hi":1.074},{"label":"1 · Start at 10:00","mean":1.024,"lo":0.993,"hi":1.056},{"label":"1 · Start at 14:00","mean":1.081,"lo":1.049,"hi":1.113},{"label":"2 · Lead car timed 5 min ahead of the break","mean":1.016,"lo":0.985,"hi":1.047},{"label":"3 · Drones over half the route","mean":0.812,"lo":0.784,"hi":0.84},{"label":"4 · Marshals at 80% of junctions","mean":0.65,"lo":0.625,"hi":0.675},{"label":"4 · Full pre-announced closure","mean":0.32,"lo":0.303,"hi":0.337},{"label":"Package: 5-min timed gap, 80% marshals, drones on half","mean":0.42,"lo":0.4,"hi":0.441}],
+"glm":[["Lead car gap, per minute (linear)",0.928,0.842,1.024,0.14],["Lead car gap, curvature",1.006,1.0,1.012,0.049],["Start time, per hour",0.999,0.949,1.051,0.96],["Start time, distance from noon",1.009,0.975,1.044,0.61],["Marshals, per +10% of junctions",0.853,0.825,0.881,1.5e-21],["Drones, per +10% of route",0.943,0.908,0.979,0.0023],["Full pre-announced closure",0.387,0.269,0.557,3.2e-7]],
+"sens":[["Time a car needs to pull off",3,7],["Driver impatience",6,4],["Drivers ignoring signs",5.5,4],["Time an entering car stays on course",5.5,4.5],["Side-road traffic volume",5,5]],
+"spd":[["Climbs, under 35 km/h",6.92],["35–45 km/h",5.28],["45–55 km/h",4.27],["Fast descents, 55+ km/h",3.42]],
+"asm":[["Stage length","180 km"],["Side roads needing control","0.8 per km"],["Traffic at an average side road, peak hour","1.5 vehicles per hour, busy town junctions far higher"],["Race head speed","42 km/h average, faster on descents"],["Time a car needs to pull off","2.5 min median, long tail"],["Drivers who ignore signs","6% with no marshal, 1% with one"],["Driver impatience","rises with the wait; a marshal cuts it by 90%"],["Race head to broom wagon","10 to 25 min at each junction"],["Drones","spot 85% of threats ahead; 70% stopped in time"],["Full closure","diversions remove 60% of arriving traffic and 80% of cars already on the road"]]};
+const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const bars=(el,rows,max,unit='',hiIdx=-1)=>{$(el).innerHTML=rows.map((r,i)=>`<div class="r"><div class="t">${esc(r[0])}</div><div class="tr"><div class="f${i===hiIdx?' hi':''}" style="width:${r[1]/max*100}%"></div></div><div class="v">${r[1].toFixed(unit?1:2)}${unit}</div></div>`).join('')};
+bars('spd',R.spd,7.5,' min',3);
+bars('st',R.start.map((v,i)=>[['9:00','10:00','11:00','12:00','13:00','14:00','15:00'][i],v]),1.5);
+bars('dr',R.dr.map((v,i)=>[['No drones','25% of route','50% of route','75% of route'][i],v]),1.5,'',3);
+$('mar').innerHTML=R.mar.map((v,i)=>`<div class="r"><div class="t">${[0,20,40,60,80,100][i]}% marshalled</div><div class="tr" style="height:auto;background:none;display:grid;gap:3px"><div style="position:relative;height:12px;background:var(--soft)"><div class="f" style="width:${v/1.5*100}%"></div></div><div style="position:relative;height:12px;background:var(--soft)"><div class="f hi" style="width:${R.marF[i]/1.5*100}%"></div></div></div><div class="v">${v.toFixed(2)}<br><span style="color:var(--red)">${R.marF[i].toFixed(2)}</span></div></div>`).join('');
+const mx=Math.max(...R.scen.map(x=>x.hi))*1.05;
+$('bars').innerHTML=R.scen.map((x,i)=>`<div class="r${i?'':' base'}"><div class="t">${esc(x.label)}</div><div class="tr"><div class="f${i===R.scen.length-1?' hi':''}" style="width:${x.mean/mx*100}%"></div><div class="ci" style="left:${x.lo/mx*100}%;width:${(x.hi-x.lo)/mx*100}%"></div></div><div class="v">${x.mean.toFixed(2)}</div></div>`).join('');
+$('glm').tBodies[0].innerHTML=R.glm.map(r=>`<tr><td>${esc(r[0])}</td><td>${r[1].toFixed(3)}</td><td>${r[2].toFixed(2)}–${r[3].toFixed(2)}</td><td class="${r[4]<.01?'sig':''}">${r[4]<.001?'<0.001':r[4].toFixed(2)}</td></tr>`).join('');
+$('sens').tBodies[0].innerHTML=R.sens.map(r=>`<tr><td>${esc(r[0])}</td><td>${r[1]} min</td><td>${r[2]} min</td></tr>`).join('');
+$('asm').innerHTML=R.asm.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('');
+
+function area(svg,pts,labels,xTitle,cur){
+  const W=svg.clientWidth||600,H=300,l=38,r=8,t=10,b=34;
+  const ymax=Math.max(1.6,...pts.map(p=>p[0]+p[1]+p[2]))*1.05;
+  const X=i=>l+(W-l-r)*i/(pts.length-1),Y=v=>t+(H-t-b)*(1-v/ymax);
+  const ar=(lo,hi)=>'M'+pts.map((p,i)=>X(i)+','+Y(hi(p))).join('L')+'L'+pts.map((p,i)=>X(i)+','+Y(lo(p))).reverse().join('L')+'Z';
+  const s0=()=>0,s1=p=>p[0],s2=p=>p[0]+p[1],s3=p=>p[0]+p[1]+p[2];
+  let o='';
+  for(let k=0;k<=4;k++){const v=ymax*k/4;o+=`<line x1="${l}" x2="${W-r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${l-6}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="var(--mute)">${v.toFixed(1)}</text>`}
+  o+=`<path d="${ar(s0,s1)}" fill="var(--a)" opacity=".85"/><path d="${ar(s1,s2)}" fill="var(--b)" opacity=".6"/><path d="${ar(s2,s3)}" fill="var(--c)" opacity=".75"/><path d="M${pts.map((p,i)=>X(i)+','+Y(s3(p))).join('L')}" fill="none" stroke="var(--ink)" stroke-width="2.5"/>`;
+  const step=W<480?2:1;
+  labels.forEach((g,i)=>{if(i%step===0)o+=`<text x="${X(i)}" y="${H-b+18}" text-anchor="middle" font-size="12" fill="var(--mute)">${g}</text>`});
+  o+=`<text x="${W-r}" y="${H-2}" text-anchor="end" font-size="12" fill="var(--mute)">${xTitle}</text>`;
+  const cx=X(cur),cy=Y(s3(pts[cur]));
+  o+=`<line x1="${cx}" x2="${cx}" y1="${t}" y2="${H-b}" stroke="var(--ink)" stroke-dasharray="3 3"/><circle cx="${cx}" cy="${cy}" r="7" fill="var(--bg)" stroke="var(--ink)" stroke-width="3"/>`;
+  svg.innerHTML=o;
+}
+const drawU=()=>area($('u'),R.u,R.u.map((_,i)=>i+1),'minutes ahead of the break',4);
+
+let G=null,st={mode:'distance',gi:2,si:3,mi:2,di:0,fc:0};
+const fmtH=h=>(h>12?h-12:h)+(h>=12?' pm':' am');
+function sync(){
+  const gl=G?(st.mode==='time'?G.gaps_t:G.gaps_d):[1,2,3,4,5,6,7,8];
+  const g=$('g');g.min=0;g.max=gl.length-1;g.value=st.gi;
+  $('gv').textContent=gl[st.gi]+(st.mode==='time'?' min':' km');
+  $('s').value=st.si;$('sv').textContent=fmtH([9,10,11,12,13,14,15][st.si]);
+  $('m').value=st.mi;$('mv').textContent=[0,20,40,60,80,100][st.mi]+'%';
+  $('dr2').value=st.di;$('dv').textContent=[0,25,50,75][st.di]+'%';
+  $('mD').setAttribute('aria-pressed',st.mode==='distance');$('mT').setAttribute('aria-pressed',st.mode==='time');
+  $('cR').setAttribute('aria-pressed',!st.fc);$('cF').setAttribute('aria-pressed',!!st.fc);
+  if(!G)return;
+  const v=G[st.mode][st.gi][st.si][st.mi][st.di][st.fc],tot=v[0]+v[1]+v[2];
+  const base=G.distance[2][3][2][0][0],bt=base[0]+base[1]+base[2];
+  $('k1').textContent=tot.toFixed(2);$('k2').textContent=(100*tot/v[3]).toFixed(1);
+  const d=Math.round((tot/bt-1)*100);$('d').textContent=(d>0?'+':d<0?'−':'')+Math.abs(d)+'%';$('d').className=d>0?'up':'';
+  drawSim();
+}
+function drawSim(){
+  const gl=st.mode==='time'?G.gaps_t:G.gaps_d;
+  area($('ch'),gl.map((_,i)=>G[st.mode][i][st.si][st.mi][st.di][st.fc]),gl,st.mode==='time'?'minutes ahead of the break':'km ahead of the break',st.gi);
+}
+const conv=from=>{const gl=from==='distance'?G.gaps_d:G.gaps_t,v=gl[st.gi];return from==='distance'?Math.min(14,Math.max(0,Math.round(v/0.7)-1)):Math.min(7,Math.max(0,Math.round(v*0.7)-1))};
+$('mD').onclick=()=>{if(G&&st.mode!=='distance'){st.gi=conv('time');st.mode='distance';sync()}};
+$('mT').onclick=()=>{if(G&&st.mode!=='time'){st.gi=conv('distance');st.mode='time';sync()}};
+$('cR').onclick=()=>{st.fc=0;sync()};$('cF').onclick=()=>{st.fc=1;sync()};
+$('g').oninput=e=>{st.gi=+e.target.value;sync()};$('s').oninput=e=>{st.si=+e.target.value;sync()};
+$('m').oninput=e=>{st.mi=+e.target.value;sync()};$('dr2').oninput=e=>{st.di=+e.target.value;sync()};
+$('pB').onclick=()=>{st={mode:'distance',gi:2,si:3,mi:2,di:0,fc:0};sync()};
+$('pP').onclick=()=>{st={mode:'time',gi:4,si:3,mi:4,di:2,fc:0};sync()};
+sync();drawU();
+const ro=new ResizeObserver(()=>{drawU();if(G)drawSim()});ro.observe($('u'));ro.observe($('ch'));
+fetch('grid.json').then(r=>r.json()).then(j=>{G=j;$('load').hidden=true;sync()}).catch(()=>{$('load').textContent='Could not load the simulation grid.'});
+}
+</script>
+
+</html>
