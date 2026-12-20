@@ -95,7 +95,7 @@ html{scroll-padding-top:20px}
 <section class="band top"><div class="in">
 <div class="kick"><a href="/" style="text-decoration:none">← PeloRisk</a> · Dolly Dogiparthy · December 2026</div>
 <h1>Five minutes ahead, and a marshal at every corner</h1>
-<p class="dek">We simulated 144 side roads on a 180 km stage across 7,728 combinations of race policy, then ran each headline strategy for 4,000 stages, to ask a simple question: what actually keeps cars off a closed race route?</p>
+<p class="dek">I simulated 144 side roads on a 180 km stage across 7,728 combinations of race policy, then ran each headline strategy for 4,000 stages, to ask a simple question: what actually keeps cars off a closed race route?</p>
 <div class="stats">
 <div><b>7,728</b><small>policy combinations simulated</small></div>
 <div><b>4,000</b><small>stages per headline scenario</small></div>
@@ -150,7 +150,7 @@ html{scroll-padding-top:20px}
 <h2>The lead car gap has a sweet spot</h2>
 <p>Push the lead car further ahead and the first failure, cars that can't get off in time, almost disappears. But the road now stays shut longer, so more drivers lose patience. The two effects cross.</p>
 <div class="big">≈ 5 min</div>
-<p>That's the best gap ahead of the break under our central assumptions. Halve or double any single uncertain input and it moves to somewhere between 3 and 7 minutes. It never goes to zero, and it never goes to "as far as possible".</p>
+<p>That's the best gap ahead of the break under my central assumptions. Halve or double any single uncertain input and it moves to somewhere between 3 and 7 minutes. It never goes to zero, and it never goes to "as far as possible".</p>
 <p>Today most lead cars hold a rough distance, not a time. A fixed 3.5 km gives about 7 minutes on a climb but only about 3.4 minutes on a fast descent, and descents are exactly where an incursion does the most harm. Timing the gap to the break's live speed keeps it in the safe window on every stretch.</p>
 </div>
 <div>
@@ -206,7 +206,7 @@ html{scroll-padding-top:20px}
 <div>
 <div class="num">08 · The statistics</div>
 <h2>Could a real season prove any of this?</h2>
-<p>We simulated a season of 600 stages with randomly mixed policies, then fitted the regression an analyst would run on real data: a Poisson model of incursions per race-hour.</p>
+<p>I simulated a season of 600 stages with randomly mixed policies, then fitted the regression an analyst would run on real data: a Poisson model of incursions per race-hour.</p>
 <p>Marshals, closures and drones come out clearly significant. Start time and lead car gap do not, even though the model contains a real gap effect. Their effects are too small or too curved to see in one season. To get evidence on timing, the sport needs either several seasons of logged incursions or a model like this one.</p>
 <p style="font-size:14px;color:var(--mute)">Significance on synthetic data only confirms the model's own assumptions. It shows what real data could and couldn't detect.</p>
 </div>
@@ -249,15 +249,15 @@ html{scroll-padding-top:20px}
 
 <section class="band alt" id="methods"><div class="in">
 <div class="num">10 · Methods</div>
-<h2>How we built it</h2>
+<h2>How I built it</h2>
 <div class="ch">
 <div>
 <p>Each simulated stage is 180 km with about 144 side roads and driveways that need controlling. Traffic at each one follows a rural weekday pattern, with a morning commute, a midday errand bump and an evening commute. Junction traffic is spread unevenly, so a few busy town junctions carry most of it.</p>
-<p>The race head rides at 42 km/h on average, faster on descents and slower on climbs. For each junction we work out the expected number of incursions from each of the three causes in closed form, then add them up for the stage. Observed stages are drawn at random around that expectation (Poisson), which gives the confidence intervals.</p>
+<p>The race head rides at 42 km/h on average, faster on descents and slower on climbs. For each junction I work out the expected number of incursions from each of the three causes in closed form, then add them up for the stage. Observed stages are drawn at random around that expectation (Poisson), which gives the confidence intervals.</p>
 <p>The interactive grid covers 23 lead car settings, 7 start times, 6 marshal levels, 4 drone levels and both closure types. That's 7,728 combinations, each averaged over 200 stages using the same random draws so the curves are smooth. Headline scenarios use 4,000 stages each. The season regression uses 600 stages with random policies, fitted with a Poisson GLM and race-hours as the exposure. Everything was written in Python with NumPy, SciPy and statsmodels.</p>
 <h3 style="font-size:20px;margin-top:28px">What this model can't tell you</h3>
 <ol class="lim">
-<li>The assumptions are ours, not measured. Change them and the numbers change, though the best gap stays at 3 to 7 minutes.</li>
+<li>The assumptions are mine, not measured. Change them and the numbers change, though the best gap stays at 3 to 7 minutes.</li>
 <li>It counts incursions, not crashes or injuries. Severity depends on speed, terrain and where in the race the car appears.</li>
 <li>Marshals, drones and closures cost very different amounts. The model doesn't price them.</li>
 <li>Real drivers, police and organizers adapt. A fixed probability can't capture that.</li>
